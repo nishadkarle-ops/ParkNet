@@ -20,31 +20,10 @@ export default function Navbar() {
         </Link>
         <div className="w-1 h-1 bg-slate-200 rounded-full"></div>
         <Link 
-          href="/explore" 
-          className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-800 transition-colors"
-        >
-          Explore
-        </Link>
-        <div className="w-1 h-1 bg-slate-200 rounded-full"></div>
-        <Link 
-          href="/explore?nearby=true" 
-          className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-800 transition-colors"
-        >
-          Near Me
-        </Link>
-        <div className="w-1 h-1 bg-slate-200 rounded-full hidden sm:block"></div>
-        <Link 
           href="#how-it-works" 
           className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-800 transition-colors hidden sm:block"
         >
           About
-        </Link>
-        <div className="w-1 h-1 bg-slate-200 rounded-full hidden sm:block"></div>
-        <Link 
-          href="/pay" 
-          className="text-xs font-black uppercase tracking-[0.2em] text-emerald-600 hover:text-emerald-700 transition-colors hidden sm:block"
-        >
-          Pay
         </Link>
         <div className="w-px h-5 bg-slate-200 ml-1"></div>
         <Link 

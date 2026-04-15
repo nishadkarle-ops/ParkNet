@@ -30,8 +30,29 @@ const initDb = () => {
       ownerId TEXT,
       latitude REAL,
       longitude REAL,
+      isDeleted INTEGER DEFAULT 0,
+      deletedAt DATETIME,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     )
+  `);
+
+  // Trash Parkings View
+  db.exec(`
+    CREATE VIEW IF NOT EXISTS trash_parkings AS
+    SELECT 
+      p.id, 
+      p.name, 
+      p.location, 
+      p.parkingArea, 
+      p.totalSlots, 
+      p.carRate, 
+      p.bikeRate, 
+      p.deletedAt,
+      a.username as ownerName,
+      a.email as ownerEmail
+    FROM parking_lots p
+    JOIN admins a ON p.ownerId = a.id
+    WHERE p.isDeleted = 1
   `);
 
   // Parking Sessions Table
@@ -47,6 +68,10 @@ const initDb = () => {
       totalCharge REAL,
       status TEXT NOT NULL CHECK(status IN ('ACTIVE', 'COMPLETED', 'DISPUTED', 'CANCELLED')),
       note TEXT,
+      customerName TEXT,
+      customerPhone TEXT,
+      customerEmail TEXT,
+      customerAddress TEXT,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(parkingLotId) REFERENCES parking_lots(id)
     )
@@ -87,7 +112,21 @@ const initDb = () => {
       username TEXT NOT NULL UNIQUE,
       email TEXT,
       password TEXT NOT NULL,
+      phone TEXT,
+      address TEXT,
       role TEXT NOT NULL CHECK(role IN ('OWNER', 'ADMIN')),
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // OTP Verifications Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS otp_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      phone TEXT NOT NULL,
+      code TEXT NOT NULL,
+      expiresAt DATETIME NOT NULL,
+      isVerified INTEGER DEFAULT 0,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
@@ -248,8 +287,14 @@ const initDb = () => {
     if (!columns.some(c => c.name === 'customerPhone')) {
        db.exec(`ALTER TABLE parking_sessions ADD COLUMN customerPhone TEXT`);
     }
+    if (!columns.some(c => c.name === 'customerEmail')) {
+       db.exec(`ALTER TABLE parking_sessions ADD COLUMN customerEmail TEXT`);
+    }
+    if (!columns.some(c => c.name === 'customerAddress')) {
+       db.exec(`ALTER TABLE parking_sessions ADD COLUMN customerAddress TEXT`);
+    }
   } catch (e) {
-    console.error('Migration error (payment, location, and customer columns):', e);
+    console.error('Migration error (session customer columns):', e);
   }
 
   // 6. Data Backfill: Populate missing location and customer data for existing records
@@ -274,6 +319,16 @@ const initDb = () => {
           SELECT c.phone FROM customers c
           JOIN customer_bookings cb ON cb.customerId = c.id
           WHERE cb.id = substr(parking_sessions.note, 17)
+        ),
+        customerEmail = (
+          SELECT c.email FROM customers c
+          JOIN customer_bookings cb ON cb.customerId = c.id
+          WHERE cb.id = substr(parking_sessions.note, 17)
+        ),
+        customerAddress = (
+          SELECT c.address FROM customers c
+          JOIN customer_bookings cb ON cb.customerId = c.id
+          WHERE cb.id = substr(parking_sessions.note, 17)
         )
       WHERE (customerName IS NULL OR customerName = '') 
       AND note LIKE 'Portal Booking: %'
@@ -287,6 +342,9 @@ const initDb = () => {
         parkingLotLocation = (SELECT location FROM parking_lots WHERE parking_lots.id = customer_bookings.parkingLotId)
       WHERE (parkingLotName IS NULL OR parkingLotName = '')
     `);
+  } catch (e) {
+    console.error('Backfill error:', e);
+  }
 
   // Migration: Add profilePicture to customers
   try {
@@ -320,14 +378,20 @@ const initDb = () => {
     console.error('Admin initialization error:', e);
   }
 
-  // Migration: Add email to admins if not exists
+  // Migration: Add email, phone, and address to admins if not exists
   try {
     const columns = db.prepare("PRAGMA table_info(admins)").all() as any[];
     if (!columns.some(c => c.name === 'email')) {
        db.exec(`ALTER TABLE admins ADD COLUMN email TEXT`);
     }
+    if (!columns.some(c => c.name === 'phone')) {
+       db.exec(`ALTER TABLE admins ADD COLUMN phone TEXT`);
+    }
+    if (!columns.some(c => c.name === 'address')) {
+       db.exec(`ALTER TABLE admins ADD COLUMN address TEXT`);
+    }
   } catch (e) {
-    console.error('Migration error (admins email):', e);
+    console.error('Migration error (admins email/phone/address):', e);
   }
 
   // Migration: Add ownerId to parking_lots if not exists
@@ -390,7 +454,7 @@ const initDb = () => {
     }
   } catch (e) { console.error('Migration error (parking_sessions parkingArea):', e); }
 
-  // Migration: Add lat/lng to parking_lots
+  // Migration: Add lat/lng and isDeleted to parking_lots
   try {
     const columns = db.prepare("PRAGMA table_info(parking_lots)").all() as any[];
     if (!columns.some(c => c.name === 'latitude')) {
@@ -400,19 +464,35 @@ const initDb = () => {
        db.exec(`ALTER TABLE parking_lots ADD COLUMN longitude REAL`);
     }
 
-    // Seed some coordinates if they are null (for existing lots)
-    // Using some coordinates in Mumbai/Pune area for testing
+    // Migration: Add isDeleted to parking_lots
+    if (!columns.some(c => c.name === 'isDeleted')) {
+       db.exec(`ALTER TABLE parking_lots ADD COLUMN isDeleted INTEGER DEFAULT 0`);
+    }
+    if (!columns.some(c => c.name === 'deletedAt')) {
+       db.exec(`ALTER TABLE parking_lots ADD COLUMN deletedAt DATETIME`);
+    }
+
+    // Refresh trash_parkings view just in case
+    db.exec(`DROP VIEW IF EXISTS trash_parkings`);
     db.exec(`
-      UPDATE parking_lots SET latitude = 18.5204 + (random() % 1000) / 10000.0, longitude = 73.8567 + (random() % 1000) / 10000.0 
-      WHERE latitude IS NULL
+      CREATE VIEW trash_parkings AS
+      SELECT 
+        p.id, 
+        p.name, 
+        p.location, 
+        p.parkingArea, 
+        p.totalSlots, 
+        p.carRate, 
+        p.bikeRate, 
+        p.deletedAt,
+        a.username as ownerName,
+        a.email as ownerEmail
+      FROM parking_lots p
+      JOIN admins a ON p.ownerId = a.id
+      WHERE p.isDeleted = 1
     `);
   } catch (e) {
-    console.error('Migration error (lat/lng):', e);
-  }
-
-  console.log('Database backfill successful.');
-  } catch (e) {
-    console.error('Backfill error:', e);
+    console.error('Migration error (lat/lng/isDeleted):', e);
   }
 
   // 7. Seed missing complaints if none exist for analytics testing

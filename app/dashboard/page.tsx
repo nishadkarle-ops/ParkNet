@@ -1,9 +1,10 @@
 import React from 'react';
-import { getDashboardData, getAnalyticsData } from '@/app/actions/dashboard';
+import { getDashboardData, getGlobalAnalyticsData } from '@/app/actions/dashboard';
 import LotCard from './components/LotCard';
 import LiveSessionTable from './components/LiveSessionTable';
 import HistoryTable from './components/HistoryTable';
 import AnalystView from './components/AnalystView';
+import AccountSettings from './components/AccountSettings';
 import { AlertCircle, Plus, Activity } from 'lucide-react';
 
 interface DashboardPageProps {
@@ -35,7 +36,11 @@ export default async function DashboardPage(props: DashboardPageProps) {
   let content: React.ReactNode;
 
   if (tab === 'analytics') {
-      content = <AnalystView data={allActiveSessions} lotName="All Parking Lots" />;
+      const analyticsResult = await getGlobalAnalyticsData();
+      const analyticsData = analyticsResult.success ? analyticsResult.data || [] : [];
+      content = <AnalystView data={analyticsData} lotName="All Parking Lots" />;
+  } else if (tab === 'account') {
+      content = <AccountSettings />;
   } else {
       content = (
           <div className="space-y-8">

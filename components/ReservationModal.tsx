@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { initiateReservation, completeReservation } from '@/app/actions/reservation';
 import { ParkingData } from '@/services/parkingApi';
-import { X, Calendar, Clock, Car, CreditCard, CheckCircle } from 'lucide-react';
+import { X, Calendar, Clock, Car, CreditCard, CheckCircle, AlertCircle } from 'lucide-react';
+import { formatPlate, isValidPlate, cleanPlate } from '@/lib/plate-utils';
 import Script from 'next/script';
 
 declare global {
@@ -64,8 +65,12 @@ export default function ReservationModal({ isOpen, onClose, parking }: Reservati
             throw new Error("You can only reserve up to 60 minutes in advance.");
         }
 
+        if (!isValidPlate(plateNumber)) {
+            throw new Error("Please enter a valid license plate number (e.g., KA-01-AB-1234)");
+        }
+
         // 1. Initiate Reservation
-        const initResult = await initiateReservation(parking.id.toString(), plateNumber.toUpperCase(), selectedTime.toISOString());
+        const initResult = await initiateReservation(parking.id.toString(), cleanPlate(plateNumber), selectedTime.toISOString());
 
         if (!initResult.success || !initResult.data) {
             throw new Error(initResult.error || 'Failed to initiate reservation');
@@ -172,11 +177,20 @@ export default function ReservationModal({ isOpen, onClose, parking }: Reservati
                                     type="text" 
                                     required
                                     value={plateNumber}
-                                    onChange={e => setPlateNumber(e.target.value)}
+                                    onChange={e => setPlateNumber(formatPlate(e.target.value))}
                                     placeholder="KA-01-AB-1234"
-                                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono uppercase font-bold text-slate-800 placeholder:normal-case placeholder:font-normal"
+                                    maxLength={13}
+                                    className={`w-full pl-10 pr-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono uppercase font-bold text-slate-800 placeholder:normal-case placeholder:font-normal transition-all ${
+                                        plateNumber && !isValidPlate(plateNumber) ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'
+                                    }`}
                                 />
                             </div>
+                            {plateNumber && !isValidPlate(plateNumber) && (
+                                <p className="text-[10px] text-rose-500 font-bold mt-1.5 flex items-center gap-1.5">
+                                    <AlertCircle size={10} />
+                                    Invalid format. Expected: AA-00-AA-0000
+                                </p>
+                            )}
                         </div>
 
                         <div>
@@ -208,8 +222,8 @@ export default function ReservationModal({ isOpen, onClose, parking }: Reservati
                         />
                         <button 
                             type="submit" 
-                            disabled={isSubmitting}
-                            className="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-200 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            disabled={isSubmitting || !isValidPlate(plateNumber)}
+                            className="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
                             {isSubmitting ? (
                                 <>Processing...</> 

@@ -78,14 +78,6 @@ export default async function AdminDashboard() {
       href: '/admin/analytics',
       color: 'bg-emerald-500',
       shadow: 'shadow-emerald-500/20'
-    },
-    { 
-      title: 'System Settings', 
-      desc: 'Configure global parameters and security keys', 
-      icon: <Settings size={24} />, 
-      href: '/admin/database',
-      color: 'bg-amber-500',
-      shadow: 'shadow-amber-500/20'
     }
   ];
 

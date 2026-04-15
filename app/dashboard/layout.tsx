@@ -3,7 +3,7 @@
 import React, { useState, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, BarChart3, Menu, X, Home, LogOut, Database, Zap } from 'lucide-react';
+import { LayoutDashboard, BarChart3, Menu, X, Home, LogOut, Database, Zap, Settings } from 'lucide-react';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -22,6 +22,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const navItems: NavItem[] = [
     { name: 'Operations', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Analytics', href: '/dashboard?tab=analytics', icon: BarChart3 },
+    { name: 'Account Settings', href: '/dashboard?tab=account', icon: Settings },
   ];
 
   const handleNavClick = () => {

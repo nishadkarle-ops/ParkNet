@@ -41,9 +41,32 @@ export async function createBooking(
     const rate = vehicleType === 'BIKE' ? lot.bikeRate : lot.carRate;
     const totalCharge = rate * durationHours;
     const advancePayment = totalCharge * 0.5; // 50% advance
+    const amountInPaise = Math.round(advancePayment * 100);
 
-    // 2. Skip Razorpay Order (Mock Flow)
-    const mockOrderId = `mock_order_${Math.random().toString(36).substr(2, 9)}`;
+    // 2. Create Razorpay Order
+    let razorpayOrderId = `mock_order_${Math.random().toString(36).substr(2, 9)}`;
+    let keyId = process.env.RAZORPAY_KEY_ID;
+
+    if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+        try {
+            const order = await razorpay.orders.create({
+                amount: amountInPaise,
+                currency: 'INR',
+                receipt: `book_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+                notes: {
+                    lotId,
+                    vehiclePlate,
+                    vehicleType
+                }
+            });
+            if (order) {
+                razorpayOrderId = order.id;
+            }
+        } catch (error) {
+            console.error('Razorpay Order Creation Error:', error);
+            // Fallback to mock for testing if explicitly allowed or just fail
+        }
+    }
 
     // 3. Create Booking (Status: PENDING)
     const bookingData = db.transaction(() => {
@@ -60,10 +83,17 @@ export async function createBooking(
         stmtBooking.run(
             bookingId, customerId, lotId, lot.name, lot.location, lot.parkingArea || '',
             vehiclePlate, vehicleType, fromTime, fromTime, toTime, durationHours, 
-            totalCharge, advancePayment, mockOrderId
+            totalCharge, advancePayment, razorpayOrderId
         );
 
-        return db.prepare('SELECT * FROM customer_bookings WHERE id = ?').get(bookingId) as CustomerBooking;
+        const data = db.prepare('SELECT * FROM customer_bookings WHERE id = ?').get(bookingId) as CustomerBooking;
+        return {
+            ...data,
+            razorpayKeyId: keyId,
+            orderId: razorpayOrderId,
+            amount: amountInPaise,
+            currency: 'INR'
+        };
     })();
 
     return { success: true, data: bookingData };
@@ -148,7 +178,7 @@ export async function getCustomerBookings(): Promise<ActionResponse<CustomerBook
         }
 
         const bookings = db.prepare(`
-            SELECT b.*, l.name as parkingLotName, l.location as parkingLotLocation 
+            SELECT b.*, l.name as parkingLotName, l.location as parkingLotLocation, l.latitude, l.longitude
             FROM customer_bookings b
             JOIN parking_lots l ON b.parkingLotId = l.id
             WHERE b.customerId = ?

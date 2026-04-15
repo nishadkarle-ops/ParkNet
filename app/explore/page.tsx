@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import ParkingList from '@/components/ParkingList';
 import FilterBar from '@/components/FilterBar';
@@ -30,6 +30,7 @@ function HomeContent() {
 
   // Filter params
   const searchParams = useSearchParams();
+  const router = useRouter();
   const query = searchParams.get('q') || '';
   const availableOnly = searchParams.get('available') === 'true';
   const sortBy = searchParams.get('sort') || 'default';
@@ -154,8 +155,7 @@ function HomeContent() {
   };
 
   const handleReserve = (parking: ParkingData) => {
-      setSelectedParking(parking);
-      setIsReservationOpen(true);
+    router.push('/customer/login');
   };
 
   // Format last updated time

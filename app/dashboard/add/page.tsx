@@ -3,8 +3,14 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addParkingLot } from '@/app/actions/parking';
-import { ArrowLeft, Save, MapPin, Car, Bike, Sparkles, IndianRupee } from 'lucide-react';
+import { ArrowLeft, Save, MapPin, Car, Bike, Sparkles, IndianRupee, ExternalLink, Globe } from 'lucide-react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+
+const LocationPicker = dynamic(() => import('../components/LocationPicker'), { 
+  ssr: false,
+  loading: () => <div className="h-64 bg-slate-100 rounded-2xl animate-pulse border border-slate-200 flex items-center justify-center text-slate-400 text-sm font-medium">Loading Map...</div>
+});
 
 export default function AddParkingPage() {
   const router = useRouter();
@@ -15,7 +21,9 @@ export default function AddParkingPage() {
     carSlots: 20,
     bikeSlots: 10,
     carRate: 20,
-    bikeRate: 10
+    bikeRate: 10,
+    latitude: 0,
+    longitude: 0
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -91,21 +99,44 @@ export default function AddParkingPage() {
               />
             </div>
 
-            {/* Location */}
-            <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">
-                Location
-              </label>
-              <div className="relative">
-                <MapPin className="absolute left-4 top-4 text-slate-400" size={18} />
-                <input
-                  type="text"
-                  required
-                  value={formData.location}
-                  onChange={e => setFormData({...formData, location: e.target.value})}
-                  placeholder="e.g. 123 MG Road, Pune"
-                  className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-slate-200 bg-white/60 backdrop-blur-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none font-medium text-slate-900 placeholder:text-slate-400"
-                />
+            {/* Location Picker (Map) */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-bold text-slate-700">
+                  Select Location on Map
+                </label>
+                <div className="flex items-center gap-2">
+                  <Globe size={14} className="text-indigo-500 animate-pulse" />
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Live GPS Enabled</span>
+                </div>
+              </div>
+              
+              <LocationPicker 
+                onLocationSelect={(lat, lng, address) => {
+                  setFormData(prev => ({
+                    ...prev,
+                    latitude: lat,
+                    longitude: lng,
+                    location: address
+                  }));
+                }} 
+              />
+
+              {/* Read-only Address Field (Populated by Map) */}
+              <div>
+                <label className="block text-[10px] font-bold text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">
+                  Verified Address
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-4 top-4 text-indigo-500" size={18} />
+                  <textarea
+                    readOnly
+                    required
+                    value={formData.location}
+                    placeholder="Pin a location on the map to see the address here..."
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-indigo-100 bg-indigo-50/30 font-medium text-slate-900 placeholder:text-slate-400 text-sm min-h-[80px] focus:ring-0 outline-none resize-none"
+                  />
+                </div>
               </div>
             </div>
 

@@ -17,11 +17,13 @@ export interface ParkingData extends Partial<ParkingLot> {
   bikeRate: number;
   parkingArea: string;
   status: string;
+  latitude: number;
+  longitude: number;
 }
 
 export async function getAllConfirmParkings(): Promise<ActionResponse<ParkingData[]>> {
   try {
-    const lots = db.prepare('SELECT * FROM parking_lots').all() as any[];
+    const lots = db.prepare('SELECT * FROM parking_lots WHERE isDeleted = 0').all() as any[];
     const activeSessions = db.prepare("SELECT * FROM parking_sessions WHERE status = 'ACTIVE'").all() as any[];
     
     // Fetch all paid reservations that are currently active or in the future
@@ -54,7 +56,9 @@ export async function getAllConfirmParkings(): Promise<ActionResponse<ParkingDat
         carRate: lot.carRate || lot.hourlyRate,
         bikeRate: lot.bikeRate || (lot.hourlyRate * 0.5),
         parkingArea: lot.parkingArea || '',
-        status: totalAvailable > 0 ? "OPEN" : "FULL"
+        status: totalAvailable > 0 ? "OPEN" : "FULL",
+        latitude: lot.latitude,
+        longitude: lot.longitude
       };
     });
 

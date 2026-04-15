@@ -110,6 +110,14 @@ export default function OwnerLoginPage() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              <div className="flex justify-end mt-1">
+                <Link 
+                  href="/owner/forgot-password" 
+                  className="text-xs font-black text-blue-500 hover:text-blue-600 transition-colors uppercase tracking-widest"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
             </div>
             
             <button

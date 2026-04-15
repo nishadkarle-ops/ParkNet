@@ -23,8 +23,10 @@ export default function UserManagementPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     loadCustomers();
   }, []);
 
@@ -163,7 +165,7 @@ export default function UserManagementPage() {
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-2 text-slate-400 text-xs font-medium">
                         <Calendar size={12} className="text-slate-500" />
-                        {new Date(user.createdAt).toLocaleDateString()}
+                        {mounted ? new Date(user.createdAt).toLocaleDateString() : '...'}
                       </div>
                     </td>
                     <td className="px-6 py-5 text-right">

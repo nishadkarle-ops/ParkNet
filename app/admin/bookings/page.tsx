@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getBookings } from '@/app/actions/admin';
+import { getBookings, cancelSession } from '@/app/actions/admin';
 import { 
   Clock, 
   Search, 
@@ -22,8 +22,10 @@ export default function BookingMonitorPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     loadBookings();
   }, []);
 
@@ -32,6 +34,19 @@ export default function BookingMonitorPage() {
     const res = await getBookings();
     if (res.success) setBookings(res.data || []);
     setLoading(false);
+  };
+  
+  const handleCancelSession = async (id: string, type: 'PORTAL' | 'WALK-IN') => {
+    if (!window.confirm('Are you sure you want to cancel this active booking? This will terminate the session immediately.')) return;
+    
+    setLoading(true);
+    const res = await cancelSession(id, type);
+    if (res.success) {
+      await loadBookings();
+    } else {
+      alert(res.error || 'Failed to cancel session');
+      setLoading(false);
+    }
   };
 
   const filteredBookings = bookings.filter(b => 
@@ -136,7 +151,7 @@ export default function BookingMonitorPage() {
                 </div>
                 <div className="flex items-center gap-3 text-slate-400">
                     <Calendar size={14} className="text-slate-600 shrink-0" />
-                    <span className="text-xs font-bold">{new Date(session.entryTime).toLocaleString()}</span>
+                    <span className="text-xs font-bold">{mounted ? new Date(session.entryTime).toLocaleString() : '...'}</span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-400">
                     <Hash size={14} className="text-slate-600 shrink-0" />
@@ -149,11 +164,21 @@ export default function BookingMonitorPage() {
                     <CreditCard size={14} className="text-slate-600" />
                     <span className="text-xs font-black text-white">₹{session.totalCharge || 0}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                    <div className={`w-2 h-2 rounded-full ${session.status === 'ACTIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-700'}`} />
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                        {session.status === 'ACTIVE' ? 'LIVE' : 'RECORDED'}
-                    </span>
+                <div className="flex items-center gap-3">
+                    {session.status === 'ACTIVE' && (
+                      <button 
+                        onClick={() => handleCancelSession(session.id, session.type)}
+                        className="text-[10px] font-black text-rose-500 hover:text-rose-400 uppercase tracking-widest bg-rose-500/10 px-3 py-1 rounded-lg border border-rose-500/20 transition-all"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <div className="flex items-center gap-1.5">
+                        <div className={`w-2 h-2 rounded-full ${session.status === 'ACTIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-700'}`} />
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                            {session.status === 'ACTIVE' ? 'LIVE' : 'RECORDED'}
+                        </span>
+                    </div>
                 </div>
               </div>
               

@@ -2,30 +2,60 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Search as SearchIcon, MapPin, IndianRupee, Car, Bike } from 'lucide-react';
+import { Search as SearchIcon, MapPin, IndianRupee, Car, Bike, Locate, Navigation, AlertCircle, XCircle } from 'lucide-react';
 import { getAllConfirmParkings } from '@/app/actions/explore';
+import { getNearbyParkings } from '@/app/actions/parking';
+import { Geolocation } from '@capacitor/geolocation';
 import CustomerBookingModal from '../components/BookingModal';
 
 export default function CustomerSearch() {
   const [parkings, setParkings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isGpsActive, setIsGpsActive] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   
   // Modal State
   const [selectedParking, setSelectedParking] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const fetchParkings = async () => {
+    setLoading(true);
+    setGpsError(null);
+    setIsGpsActive(false);
+    const res = await getAllConfirmParkings();
+    if (res.success && res.data) {
+      setParkings(res.data);
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
-    const fetchParkings = async () => {
-      setLoading(true);
-      const res = await getAllConfirmParkings(); // Re-use explore logic to get available slots
+    fetchParkings();
+  }, [isModalOpen]);
+
+  const handleNearbySearch = async () => {
+    setLoading(true);
+    setGpsError(null);
+    try {
+      const position = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 10000
+      });
+      const { latitude, longitude } = position.coords;
+      const res = await getNearbyParkings(latitude, longitude);
       if (res.success && res.data) {
         setParkings(res.data);
+        setIsGpsActive(true);
+      } else {
+        setGpsError(res.error || 'Nearby search failed');
       }
+    } catch (error: any) {
+      setGpsError('Location access denied or unavailable');
+    } finally {
       setLoading(false);
-    };
-    fetchParkings();
-  }, [isModalOpen]); // Refresh after modal closes to get updated slots
+    }
+  };
 
   const handleBookClick = (parking: any) => {
     setSelectedParking(parking);
@@ -51,18 +81,41 @@ export default function CustomerSearch() {
           <h1 className="text-4xl sm:text-5xl font-black mb-4 tracking-tight">Find Your Spot</h1>
           <p className="text-emerald-100 text-lg font-medium mb-8">Search for available parking areas across the city and book instantly.</p>
           
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-              <SearchIcon className="w-6 h-6 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative group flex-1">
+              <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                <SearchIcon className="w-6 h-6 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (isGpsActive) setIsGpsActive(false); // Switch to text search mode
+                }}
+                placeholder="Search by mall, landmark, or street..."
+                className="w-full pl-14 pr-6 py-5 bg-white rounded-2xl text-slate-800 font-bold focus:outline-none shadow-lg placeholder:font-medium placeholder:text-slate-400"
+              />
             </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by mall, landmark, or street..."
-              className="w-full pl-14 pr-6 py-5 bg-white rounded-2xl text-slate-800 font-bold focus:outline-none shadow-lg placeholder:font-medium placeholder:text-slate-400"
-            />
+            <button
+               onClick={isGpsActive ? fetchParkings : handleNearbySearch}
+               className={`px-8 py-5 rounded-2xl font-black flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 ${
+                 isGpsActive 
+                  ? 'bg-white text-emerald-600 border-2 border-emerald-100 hover:bg-emerald-50' 
+                  : 'bg-emerald-900 border-2 border-emerald-800 text-white hover:bg-emerald-950'
+               }`}
+            >
+               {isGpsActive ? <XCircle className="w-5 h-5" /> : <Locate className="w-5 h-5" />}
+               {isGpsActive ? 'Clear GPS' : 'Near Me'}
+            </button>
           </div>
+
+          {gpsError && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex items-center gap-2 text-emerald-100 text-sm font-bold bg-white/10 p-3 rounded-xl border border-white/10">
+              <AlertCircle size={16} />
+              {gpsError}
+            </motion.div>
+          )}
         </div>
       </div>
 
@@ -91,15 +144,30 @@ export default function CustomerSearch() {
               className="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group"
             >
               <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 group-hover:text-emerald-600 transition-colors">{parking.name}</h3>
-                  <div className="flex items-center gap-1.5 text-slate-500 font-medium text-sm mt-1">
-                    <MapPin className="w-4 h-4 text-emerald-500" />
-                    {parking.location}
-                    {parking.parkingArea && <span className="text-slate-400"> • {parking.parkingArea}</span>}
+                <div className="flex-1 mr-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h3 className="text-xl font-black text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-1">{parking.name}</h3>
+                    {parking.distance !== undefined && (
+                      <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest rounded-md border border-emerald-100 whitespace-nowrap">
+                        {parking.distance.toFixed(1)} km
+                      </span>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <div className="flex items-start gap-1.5 text-slate-500 font-bold text-xs uppercase tracking-tight">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
+                      <span>{parking.location}</span>
+                    </div>
+                    {parking.parkingArea && (
+                      <div className="ml-5 text-[10px] text-slate-400 font-bold uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded inline-block border border-slate-100">
+                        {parking.parkingArea}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="flex flex-col gap-2">
+                
+                <div className="flex flex-col gap-2 shrink-0">
                   <div className="bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100 text-center min-w-[70px]">
                     <div className="flex items-center justify-center gap-1 mb-0.5">
                       <Car size={10} className="text-indigo-600" />
@@ -132,14 +200,25 @@ export default function CustomerSearch() {
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleBookClick(parking)}
-                  disabled={parking.availableSlots === 0}
-                  className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95 flex items-center gap-2"
-                >
-                  <Car className="w-4 h-4" />
-                  {parking.availableSlots === 0 ? 'Full' : 'Book Now'}
-                </button>
+                <div className="flex gap-2">
+                  {parking.latitude && parking.longitude && (
+                    <a
+                      href={`google.navigation:q=${parking.latitude},${parking.longitude}`}
+                      className="px-4 py-3 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 font-bold rounded-xl border border-emerald-100 transition-colors active:scale-95 flex items-center gap-2"
+                      title="Get Directions"
+                    >
+                      <Navigation size={18} className="rotate-45" />
+                    </a>
+                  )}
+                  <button
+                    onClick={() => handleBookClick(parking)}
+                    disabled={parking.availableCarSlots === 0 && parking.availableBikeSlots === 0}
+                    className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95 flex items-center gap-2"
+                  >
+                    <Car className="w-4 h-4" />
+                    {parking.availableCarSlots === 0 && parking.availableBikeSlots === 0 ? 'Full' : 'Book Now'}
+                  </button>
+                </div>
               </div>
             </motion.div>
           ))}

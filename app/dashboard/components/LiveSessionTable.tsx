@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { processManualExit } from '@/app/actions/parking';
-import { LogOut, Clock, AlertCircle, Car, Bike } from 'lucide-react';
+import { LogOut, Clock, AlertCircle, Car, Bike, Mail, Phone, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ParkingSession } from '@/lib/types';
 
@@ -14,10 +14,11 @@ interface LiveSessionTableProps {
 export default function LiveSessionTable({ sessions, showLocation = false }: LiveSessionTableProps) {
   const [activeSessions, setActiveSessions] = useState(sessions);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
-  // Periodic Refresh for "Live" feel
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
         router.refresh();
     }, 10000); // Poll every 10 seconds
@@ -80,7 +81,10 @@ export default function LiveSessionTable({ sessions, showLocation = false }: Liv
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Vehicle Type</span>
               </th>
               <th className="px-6 py-4 text-left">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Phone Number</span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Contact</span>
+              </th>
+              <th className="px-6 py-4 text-left">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Address</span>
               </th>
               {showLocation && (
                 <th className="px-6 py-4 text-left">
@@ -149,11 +153,28 @@ export default function LiveSessionTable({ sessions, showLocation = false }: Liv
                    </div>
                 </td>
 
-                {/* Phone Number */}
+                {/* Contact */}
                 <td className="px-6 py-5">
-                   <span className="text-sm font-semibold text-slate-600 tabular-nums">
-                     {session.customerPhone || '—'}
-                   </span>
+                   <div className="space-y-1">
+                      {session.customerEmail && (
+                        <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold">
+                          <Mail size={12} className="text-slate-500" />
+                          {session.customerEmail}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold tabular-nums">
+                        <Phone size={12} className="text-slate-500" />
+                        {session.customerPhone || 'Walk-in'}
+                      </div>
+                   </div>
+                </td>
+
+                {/* Address */}
+                <td className="px-6 py-5">
+                   <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold max-w-[150px] truncate">
+                      <MapPin size={12} className="text-slate-500 truncate shrink-0" />
+                      {session.customerAddress || 'Local Registry'}
+                   </div>
                 </td>
 
                 {showLocation && (
@@ -168,10 +189,10 @@ export default function LiveSessionTable({ sessions, showLocation = false }: Liv
                 {/* Entry Time */}
                 <td className="px-6 py-5">
                   <div className="text-sm font-semibold text-slate-900">
-                    {new Date(session.entryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {mounted ? new Date(session.entryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '...'}
                   </div>
                   <div className="text-xs text-slate-500 font-medium mt-0.5">
-                    {new Date(session.entryTime).toLocaleDateString()}
+                    {mounted ? new Date(session.entryTime).toLocaleDateString() : '...'}
                   </div>
                 </td>
 

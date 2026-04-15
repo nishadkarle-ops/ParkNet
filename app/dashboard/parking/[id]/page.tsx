@@ -1,6 +1,5 @@
-import React from 'react';
 import { getParkingLotById } from '@/app/actions/parking';
-import { getParkingHistory } from '@/app/actions/dashboard';
+import { getParkingHistory, getAnalyticsData } from '@/app/actions/dashboard';
 import Link from 'next/link';
 import { ArrowLeft, Clock, Car, Bike, MapPin, AlertCircle, History } from 'lucide-react';
 import LiveSessionTable from '../../components/LiveSessionTable';
@@ -172,9 +171,9 @@ export default async function ParkingDetailPage(props: PageProps) {
         {tab === 'history' && (
           <HistoryTab lotId={id} />
         )}
-
+        
         {tab === 'analytics' && (
-             <AnalystView data={lot.sessions || []} lotName={lot.name} />
+             <AnalyticsTab lotId={id} lotName={lot.name} />
         )}
 
         {tab === 'settings' && (
@@ -199,5 +198,29 @@ async function HistoryTab({ lotId }: { lotId: string }) {
 
   return (
     <HistoryTable sessions={historyResult.data} />
+  );
+}
+
+// Analytics Tab Component
+async function AnalyticsTab({ lotId, lotName }: { lotId: string, lotName: string }) {
+  const analyticsResult = await getAnalyticsData(lotId);
+  
+  // Also get the current active sessions to show the "Active Now" KPI correctly
+  const result = await getParkingLotById(lotId);
+  const activeSessions = result.success && result.data ? result.data.sessions : [];
+
+  if (!analyticsResult.success || !analyticsResult.data) {
+    return (
+      <div className="bg-yellow-50 text-yellow-700 p-4 rounded-xl">
+        No analytical data available or failed to load.
+      </div>
+    );
+  }
+
+  // Merge active and history for the view (AnalystView handles status filtering)
+  const combinedData = [...(activeSessions || []), ...(analyticsResult.data || [])];
+
+  return (
+    <AnalystView data={combinedData} lotName={lotName} />
   );
 }

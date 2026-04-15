@@ -14,7 +14,9 @@ import {
   AlertCircle, 
   CheckCircle2,
   ArrowLeft,
-  MoreVertical
+  MoreVertical,
+  Phone,
+  MapPin
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
@@ -25,12 +27,14 @@ export default function OwnerManagementPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   // Form State
-  const [formData, setFormData] = useState({ username: '', email: '', password: '' });
+  const [formData, setFormData] = useState({ username: '', email: '', password: '', phone: '', address: '' });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     loadOwners();
   }, []);
 
@@ -47,7 +51,7 @@ export default function OwnerManagementPage() {
     const res = await addOwner(formData);
     if (res.success) {
       setStatus({ type: 'success', msg: 'Owner added successfully' });
-      setFormData({ username: '', email: '', password: '' });
+      setFormData({ username: '', email: '', password: '', phone: '', address: '' });
       setShowAddModal(false);
       loadOwners();
     } else {
@@ -71,7 +75,9 @@ export default function OwnerManagementPage() {
 
   const filteredOwners = owners.filter(o => 
     o.username.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    o.email?.toLowerCase().includes(searchQuery.toLowerCase())
+    o.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    o.phone?.includes(searchQuery) ||
+    o.address?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -138,6 +144,7 @@ export default function OwnerManagementPage() {
                 <tr className="bg-slate-800/50">
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Stakeholder</th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Contact Info</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Address</th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Joined Date</th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Authorization</th>
                   <th className="px-6 py-4 text-right"></th>
@@ -172,15 +179,29 @@ export default function OwnerManagementPage() {
                       </div>
                     </td>
                     <td className="px-6 py-5">
-                      <div className="flex items-center gap-2 text-slate-400 text-sm font-medium">
-                        <Mail size={14} className="text-slate-500" />
-                        {owner.email || 'No email provided'}
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-slate-400 text-xs font-medium">
+                          <Mail size={12} className="text-slate-500" />
+                          {owner.email || 'No email provided'}
+                        </div>
+                        {owner.phone && (
+                          <div className="flex items-center gap-2 text-slate-400 text-xs font-medium">
+                            <Phone size={12} className="text-slate-500" />
+                            {owner.phone}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2 text-slate-400 text-xs font-medium max-w-[200px] truncate">
+                        <MapPin size={12} className="text-slate-500 shrink-0" />
+                        {owner.address || 'Global Account'}
                       </div>
                     </td>
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-2 text-slate-400 text-sm font-medium">
                         <Calendar size={14} className="text-slate-500" />
-                        {new Date(owner.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                        {mounted ? new Date(owner.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '...'}
                       </div>
                     </td>
                     <td className="px-6 py-5">
@@ -254,6 +275,29 @@ export default function OwnerManagementPage() {
                     onChange={e => setFormData({...formData, email: e.target.value})}
                     className="w-full bg-slate-900/50 border border-slate-800 rounded-2xl px-4 py-3.5 focus:ring-2 focus:ring-indigo-600 outline-none transition-all font-bold text-white placeholder:text-slate-700"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Phone Number</label>
+                    <input 
+                      type="tel"
+                      placeholder="e.g. 9876543210"
+                      value={formData.phone}
+                      onChange={e => setFormData({...formData, phone: e.target.value})}
+                      className="w-full bg-slate-900/50 border border-slate-800 rounded-2xl px-4 py-3.5 focus:ring-2 focus:ring-indigo-600 outline-none transition-all font-bold text-white placeholder:text-slate-700"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Address / Region</label>
+                    <input 
+                      type="text"
+                      placeholder="e.g. Mumbai, India"
+                      value={formData.address}
+                      onChange={e => setFormData({...formData, address: e.target.value})}
+                      className="w-full bg-slate-900/50 border border-slate-800 rounded-2xl px-4 py-3.5 focus:ring-2 focus:ring-indigo-600 outline-none transition-all font-bold text-white placeholder:text-slate-700"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1">

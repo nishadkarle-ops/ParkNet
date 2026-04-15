@@ -559,8 +559,6 @@ export default function LandingPage() {
               <p className="text-sm text-slate-400 mt-1">Smart Parking for a Smarter City</p>
             </div>
             <div className="flex items-center gap-6 text-sm text-slate-400">
-              <Link href="/explore" className="hover:text-slate-700 transition-colors font-medium">Explore</Link>
-              <Link href="/pay" className="hover:text-slate-700 transition-colors font-medium">Pay</Link>
               <Link href="/login" className="hover:text-slate-700 transition-colors font-medium">Sign In</Link>
             </div>
             <p className="text-xs text-slate-400">&copy; 2026 ParkNet Inc. All rights reserved.</p>

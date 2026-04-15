@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { History, Car, Bike } from 'lucide-react';
+import { History, Car, Bike, Mail, Phone, MapPin } from 'lucide-react';
 import { ParkingSession } from '@/lib/types';
 
 interface HistoryTableProps {
@@ -42,9 +42,8 @@ export default function HistoryTable({ sessions, title = "Parking History", show
             <thead>
               <tr className="border-b border-slate-200/50">
                 <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Vehicle</th>
-                <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Customer</th>
-                <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Phone</th>
+                <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Contact</th>
+                <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Address</th>
                 {showLocation && (
                   <th className="px-6 py-4 text-left font-bold text-xs text-slate-500 uppercase tracking-wider">Location</th>
                 )}
@@ -74,26 +73,41 @@ export default function HistoryTable({ sessions, title = "Parking History", show
                       </div>
                     </td>
                     <td className="px-6 py-5">
-                      {session.customerName ? (
-                          <span className="text-sm font-bold text-slate-900">{session.customerName}</span>
-                      ) : (
-                          <span className="text-xs font-bold text-slate-600">Walk-in Guest</span>
-                      )}
+                      <div className="flex flex-col gap-1">
+                        {session.customerName ? (
+                            <span className="text-sm font-bold text-slate-900">{session.customerName}</span>
+                        ) : (
+                            <span className="text-xs font-bold text-slate-600">Walk-in Guest</span>
+                        )}
+                        <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold self-start ${
+                          session.vehicleType === 'BIKE' 
+                          ? 'bg-purple-50 border-purple-100 text-purple-600' 
+                          : 'bg-indigo-50 border-indigo-100 text-indigo-600'
+                        }`}>
+                          {session.vehicleType === 'BIKE' ? <Bike size={10} /> : <Car size={10} />}
+                          {session.vehicleType || 'CAR'}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-5">
-                       <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold ${
-                         session.vehicleType === 'BIKE' 
-                         ? 'bg-purple-50 border-purple-100 text-purple-600' 
-                         : 'bg-indigo-50 border-indigo-100 text-indigo-600'
-                       }`}>
-                         {session.vehicleType === 'BIKE' ? <Bike size={10} /> : <Car size={10} />}
-                         {session.vehicleType || 'CAR'}
-                       </div>
+                      <div className="space-y-1">
+                        {session.customerEmail && (
+                          <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold">
+                            <Mail size={12} className="text-slate-500" />
+                            {session.customerEmail}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold tabular-nums">
+                          <Phone size={12} className="text-slate-500" />
+                          {session.customerPhone || '—'}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-5">
-                      <span className="text-sm font-semibold text-slate-600 tabular-nums">
-                        {session.customerPhone || '—'}
-                      </span>
+                      <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold max-w-[150px] truncate">
+                        <MapPin size={12} className="text-slate-500 shrink-0" />
+                        {session.customerAddress || 'Local Registry'}
+                      </div>
                     </td>
                     {showLocation && (
                       <td className="px-6 py-5">

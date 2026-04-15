@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 
 export async function getDatabaseTables(): Promise<ActionResponse<string[]>> {
   try {
-    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[];
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE (type='table' OR type='view') AND name NOT LIKE 'sqlite_%'").all() as { name: string }[];
     return { success: true, data: tables.map(t => t.name) };
   } catch (error) {
     console.error('Error fetching tables:', error);
@@ -18,7 +18,7 @@ export async function getDatabaseTables(): Promise<ActionResponse<string[]>> {
 export async function getTableData(tableName: string): Promise<ActionResponse<{ columns: string[], rows: any[] }>> {
   try {
     // Validate table name to prevent injection even though it's internal
-    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").get(tableName);
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE (type='table' OR type='view') AND name = ?").get(tableName);
     if (!tables) return { success: false, error: 'Table not found' };
 
     const rows = db.prepare(`SELECT * FROM ${tableName} LIMIT 1000`).all() as any[];
@@ -71,7 +71,7 @@ export async function getAdminStats(): Promise<ActionResponse<{
 
 export async function getOwners(): Promise<ActionResponse<any[]>> {
   try {
-    const owners = db.prepare("SELECT id, username, email, role, createdAt FROM admins WHERE role = 'OWNER' ORDER BY createdAt DESC").all();
+    const owners = db.prepare("SELECT id, username, email, phone, address, role, createdAt FROM admins WHERE role = 'OWNER' ORDER BY createdAt DESC").all();
     return { success: true, data: owners };
   } catch (error) {
     console.error('Error fetching owners:', error);
@@ -144,8 +144,8 @@ export async function addOwner(data: any): Promise<ActionResponse> {
     const id = 'owner-' + Math.random().toString(36).substr(2, 9);
     const hashedPassword = hashPassword(data.password);
     
-    db.prepare('INSERT INTO admins (id, username, email, password, role) VALUES (?, ?, ?, ?, ?)')
-      .run(id, data.username, data.email, hashedPassword, 'OWNER');
+    db.prepare('INSERT INTO admins (id, username, email, password, phone, address, role) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, data.username, data.email, hashedPassword, data.phone || null, data.address || null, 'OWNER');
     
     revalidatePath('/admin');
     revalidatePath('/admin/owners');
@@ -154,6 +154,24 @@ export async function addOwner(data: any): Promise<ActionResponse> {
   } catch (error) {
     console.error('Error adding owner:', error);
     return { success: false, error: 'Failed to create owner account' };
+  }
+}
+
+export async function cancelSession(id: string, type: 'PORTAL' | 'WALK-IN'): Promise<ActionResponse> {
+  try {
+    if (type === 'PORTAL') {
+      db.prepare("UPDATE customer_bookings SET status = 'CANCELLED' WHERE id = ?").run(id);
+    } else {
+      db.prepare("UPDATE parking_sessions SET status = 'CANCELLED' WHERE id = ?").run(id);
+    }
+    
+    revalidatePath('/admin');
+    revalidatePath('/admin/bookings');
+    
+    return { success: true, message: 'Session cancelled successfully' };
+  } catch (error) {
+    console.error('Error cancelling session:', error);
+    return { success: false, error: 'Failed to cancel session' };
   }
 }
 

@@ -14,6 +14,8 @@ export interface ParkingSession {
   location?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
+  customerEmail?: string | null;
+  customerAddress?: string | null;
   parkingLotName?: string | null;
 }
 
@@ -69,6 +71,8 @@ export interface CustomerBooking {
   createdAt?: string;
   parkingLotName?: string; // For UI display
   parkingLotLocation?: string; // For UI display
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface ActionResponse<T = any> {

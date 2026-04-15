@@ -1,20 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getCustomerProfile } from '@/app/actions/customer';
+import { getCustomerProfile, logoutCustomer, uploadProfilePicture, updateCustomerPassword } from '@/app/actions/customer';
 import { getCustomerBookings, cancelBooking } from '@/app/actions/booking';
 import { Customer, CustomerBooking } from '@/lib/types';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { Calendar, Clock, Car, ChevronRight, XCircle, User, LogOut, Upload, Camera, History as HistoryIcon } from 'lucide-react';
-import { logoutCustomer, uploadProfilePicture } from '@/app/actions/customer';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Calendar, Clock, Car, ChevronRight, XCircle, User, LogOut, Upload, Camera, History as HistoryIcon, Navigation, ShieldCheck, Lock } from 'lucide-react';
 
 export default function CustomerDashboard() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [bookings, setBookings] = useState<CustomerBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showProfile, setShowProfile] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [passwordData, setPasswordData] = useState({ oldPassword: '', newPassword: '', confirm: '' });
+  const [securityMessage, setSecurityMessage] = useState('');
 
   const fetchData = async () => {
     setLoading(true);
@@ -76,6 +77,27 @@ export default function CustomerDashboard() {
     reader.readAsDataURL(file);
   };
 
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordData.newPassword !== passwordData.confirm) {
+      setSecurityMessage('Error: New passwords do not match');
+      return;
+    }
+    setUploading(true);
+    const res = await updateCustomerPassword({ 
+      oldPassword: passwordData.oldPassword, 
+      newPassword: passwordData.newPassword 
+    });
+    if (res.success) {
+      setSecurityMessage('Password updated successfully!');
+      setPasswordData({ oldPassword: '', newPassword: '', confirm: '' });
+      setTimeout(() => setSecurityMessage(''), 3000);
+    } else {
+      setSecurityMessage('Error: ' + res.error);
+    }
+    setUploading(false);
+  };
+
   if (loading) {
     return (
       <div className="flex-1 min-h-screen flex items-center justify-center">
@@ -128,6 +150,13 @@ export default function CustomerDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowSecurity(!showSecurity)}
+            className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold transition-all active:scale-95 text-sm ${showSecurity ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/20' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Security
+          </button>
           <Link
             href="/customer/search"
             className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all text-sm"
@@ -144,6 +173,62 @@ export default function CustomerDashboard() {
           </button>
         </div>
       </header>
+
+      <AnimatePresence>
+        {showSecurity && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h3 className="text-xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-50 flex items-center gap-2">
+                <Lock className="text-emerald-600" size={20} /> Update Password
+              </h3>
+              <form onSubmit={handlePasswordChange} className="max-w-md space-y-4">
+                {securityMessage && (
+                  <div className={`p-3 rounded-xl text-xs font-bold ${securityMessage.includes('Error') ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
+                    {securityMessage}
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Current Password</label>
+                  <input 
+                    type="password" 
+                    required
+                    value={passwordData.oldPassword}
+                    onChange={e => setPasswordData({...passwordData, oldPassword: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold text-slate-700"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">New Password</label>
+                  <input 
+                    type="password" 
+                    required
+                    value={passwordData.newPassword}
+                    onChange={e => setPasswordData({...passwordData, newPassword: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold text-slate-700"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Confirm New Password</label>
+                  <input 
+                    type="password" 
+                    required
+                    value={passwordData.confirm}
+                    onChange={e => setPasswordData({...passwordData, confirm: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold text-slate-700"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={uploading}
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-lg shadow-black/10 active:scale-95 disabled:opacity-50"
+                >
+                  Update Credentials
+                </button>
+              </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -238,14 +323,25 @@ export default function CustomerDashboard() {
                   </div>
                 </div>
 
-                {booking.status === 'BOOKED' && (
-                  <button 
-                    onClick={() => handleCancel(booking.id)}
-                    className="mt-4 w-full py-2 bg-red-50 text-red-600 font-bold rounded-lg hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 text-sm"
-                  >
-                    <XCircle className="w-4 h-4" /> Cancel Booking
-                  </button>
-                )}
+                <div className="flex gap-2 mt-4 transition-all duration-300">
+                  {booking.latitude && booking.longitude && (
+                    <a
+                      href={`google.navigation:q=${booking.latitude},${booking.longitude}`}
+                      className="flex-1 py-2 bg-emerald-50 text-emerald-600 font-bold rounded-lg hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1.5 border border-emerald-100 text-sm"
+                    >
+                      <Navigation size={14} className="rotate-45" /> Directions
+                    </a>
+                  )}
+
+                  {booking.status === 'BOOKED' && (
+                    <button 
+                      onClick={() => handleCancel(booking.id)}
+                      className="flex-1 py-2 bg-red-50 text-red-600 font-bold rounded-lg hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5 text-sm"
+                    >
+                      <XCircle className="w-4 h-4" /> Cancel
+                    </button>
+                  )}
+                </div>
               </motion.div>
             ))}
           </div>

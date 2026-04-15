@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getUnpaidSession, verifyPayment } from '@/app/actions/payment';
 import Navbar from '@/components/Navbar';
 import Script from 'next/script';
 import { CreditCard, Search, Calendar, Clock, AlertCircle, CheckCircle } from 'lucide-react';
+import { formatPlate, cleanPlate, isValidPlate } from '@/lib/plate-utils';
 
 declare global {
     interface Window {
@@ -16,9 +17,14 @@ declare global {
 export default function PayPage() {
   const [plateNumber, setPlateNumber] = useState('');
   const [loading, setLoading] = useState(false);
-  const [session, setSession] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [session, setSession] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +35,7 @@ export default function PayPage() {
     setSession(null);
     setSuccess(false);
 
-    const result = await getUnpaidSession(plateNumber);
+    const result = await getUnpaidSession(cleanPlate(plateNumber));
 
     if (result.success) {
         setSession(result.data);
@@ -151,13 +157,16 @@ export default function PayPage() {
                                     <input 
                                         type="text" 
                                         value={plateNumber}
-                                        onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
+                                        onChange={(e) => setPlateNumber(formatPlate(e.target.value))}
                                         placeholder="KA-01-AB-1234"
-                                        className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono uppercase font-bold text-slate-900"
+                                        maxLength={13}
+                                        className={`flex-1 px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono uppercase font-bold text-slate-900 transition-all ${
+                                            plateNumber && !isValidPlate(plateNumber) ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'
+                                        }`}
                                     />
                                     <button 
                                         type="submit"
-                                        disabled={loading || !plateNumber}
+                                        disabled={loading || !isValidPlate(plateNumber)}
                                         className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white p-3 rounded-xl transition-colors"
                                     >
                                         {loading ? <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={24} />}
@@ -202,13 +211,13 @@ export default function PayPage() {
                                             <div>
                                                 <p className="text-slate-400 text-xs font-bold uppercase mb-1">Entry Time</p>
                                                 <p className="font-medium text-slate-700">
-                                                    {new Date(session.entryTime).toLocaleString()}
+                                                    {mounted ? new Date(session.entryTime).toLocaleString() : '...'}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p className="text-slate-400 text-xs font-bold uppercase mb-1">Exit Time</p>
                                                 <p className="font-medium text-slate-700">
-                                                    {new Date(session.exitTime).toLocaleString()}
+                                                    {mounted ? new Date(session.exitTime).toLocaleString() : '...'}
                                                 </p>
                                             </div>
                                         </div>

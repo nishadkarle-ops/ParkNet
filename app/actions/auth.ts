@@ -103,5 +103,67 @@ export async function login(username?: string, password?: string, requiredRole?:
 export async function logout() {
   const cookieStore = await cookies();
   cookieStore.delete('auth_role');
+  cookieStore.delete('auth_user_id');
   redirect('/login');
+}
+
+import { checkVerification, clearVerification } from './otp';
+import { normalizePhone } from '@/lib/phone-utils';
+
+export async function updateOwnerPassword(data: {
+  oldPassword?: string;
+  newPassword?: string;
+}): Promise<ActionResponse> {
+  try {
+    const { userId } = await getAuthUser();
+    if (!userId) return { success: false, error: 'Unauthorized' };
+
+    const { oldPassword, newPassword } = data;
+    if (!oldPassword || !newPassword) return { success: false, error: 'Old and new passwords are required' };
+
+    const owner = db.prepare('SELECT password FROM admins WHERE id = ?').get(userId) as any;
+    if (!owner || !comparePassword(oldPassword, owner.password)) {
+      return { success: false, error: 'Incorrect old password' };
+    }
+
+    const hashed = hashPassword(newPassword);
+    db.prepare('UPDATE admins SET password = ? WHERE id = ?').run(hashed, userId);
+
+    return { success: true };
+  } catch (error) {
+    console.error('Update Password Error:', error);
+    return { success: false, error: 'Failed to update password' };
+  }
+}
+
+export async function resetOwnerPasswordWithOTP(data: {
+  phone: string;
+  newPassword?: string;
+}): Promise<ActionResponse> {
+  try {
+    const { phone, newPassword } = data;
+    if (!phone || !newPassword) return { success: false, error: 'Phone and new password are required' };
+
+    // Normalize phone
+    const normalizedPhone = normalizePhone(phone);
+
+    // Verify OTP session
+    const isVerified = await checkVerification(phone);
+    if (!isVerified) return { success: false, error: 'Verification required' };
+
+    // Check if owner exists with this phone
+    const owner = db.prepare('SELECT id FROM admins WHERE phone = ?').get(normalizedPhone) as any;
+    if (!owner) return { success: false, error: 'No owner found with this phone number' };
+
+    const hashed = hashPassword(newPassword);
+    db.prepare('UPDATE admins SET password = ? WHERE id = ?').run(hashed, owner.id);
+
+    // Clear verification
+    await clearVerification(phone);
+
+    return { success: true };
+  } catch (error) {
+    console.error('Reset Password Error:', error);
+    return { success: false, error: 'Failed to reset password' };
+  }
 }

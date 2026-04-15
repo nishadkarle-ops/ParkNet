@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'ParkNet',
   webDir: 'out',
   server: {
-    url: 'http://10.245.99.91:3000/',
+    url: 'http://10.48.153.91:3000',
     cleartext: true,
     allowNavigation: ['*']
   },

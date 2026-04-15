@@ -18,8 +18,10 @@ export default function BookingPayPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [upiId, setUpiId] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     async function loadBooking() {
       setLoading(true);
       const res = await initiateBookingPayment(bookingId);
@@ -175,7 +177,7 @@ export default function BookingPayPage() {
                                             </div>
                                             <div>
                                                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Date</p>
-                                                <p className="text-sm font-black text-slate-800">{new Date().toLocaleDateString()}</p>
+                                                <p className="text-sm font-black text-slate-800">{mounted ? new Date().toLocaleDateString() : '...'}</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">

@@ -53,6 +53,8 @@ const mapSession = (row: any): ParkingSession => {
     note: row.note,
     customerName: row.customerName || null,
     customerPhone: row.customerPhone || null,
+    customerEmail: row.customerEmail || null,
+    customerAddress: row.customerAddress || null,
     location: row.location || null
   };
 };
@@ -67,11 +69,11 @@ export async function getDashboardData(): Promise<ActionResponse<{
     const { userId, role } = await getAuthUser();
     if (!userId) return { success: false, error: 'Unauthorized' };
 
-    let lotsQuery = 'SELECT * FROM parking_lots';
+    let lotsQuery = 'SELECT * FROM parking_lots WHERE isDeleted = 0';
     let params: any[] = [];
     
     if (role !== 'admin') {
-      lotsQuery += ' WHERE ownerId = ?';
+      lotsQuery += ' AND ownerId = ?';
       params.push(userId);
     }
     
@@ -175,6 +177,41 @@ export async function getAnalyticsData(parkingLotId: string): Promise<ActionResp
   } catch (error) {
     console.error('Error fetching analytics:', error);
     return { success: false, error: 'Failed to fetch analytics' };
+  }
+}
+
+export async function getGlobalAnalyticsData(): Promise<ActionResponse<ParkingSession[]>> {
+  try {
+    const { userId, role } = await getAuthUser();
+    if (!userId) return { success: false, error: 'Unauthorized' };
+
+    let lotsQuery = 'SELECT id FROM parking_lots WHERE isDeleted = 0';
+    let params: any[] = [];
+    if (role !== 'admin') {
+      lotsQuery += ' AND ownerId = ?';
+      params.push(userId);
+    }
+    const lots = db.prepare(lotsQuery).all(...params) as {id: string}[];
+    const lotIds = lots.map(l => l.id);
+
+    if (lotIds.length === 0) return { success: true, data: [] };
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const dateStr = sevenDaysAgo.toISOString();
+
+    const sessionsQuery = `
+      SELECT * FROM parking_sessions 
+      WHERE parkingLotId IN (${lotIds.map(() => '?').join(',')}) 
+      AND (status = 'COMPLETED' AND exitTime >= ? OR status = 'ACTIVE')
+      ORDER BY entryTime ASC
+    `;
+    const sessions = db.prepare(sessionsQuery).all(...lotIds, dateStr).map(mapSession);
+
+    return { success: true, data: sessions };
+  } catch (error) {
+    console.error('Error fetching global analytics:', error);
+    return { success: false, error: 'Failed to fetch global analytics' };
   }
 }
 

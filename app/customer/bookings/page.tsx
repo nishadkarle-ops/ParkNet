@@ -4,16 +4,18 @@ import { useEffect, useState } from 'react';
 import { getCustomerBookings, cancelBooking } from '@/app/actions/booking';
 import { CustomerBooking } from '@/lib/types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Search, MapPin, Clock, IndianRupee, XCircle, FileText } from 'lucide-react';
+import { History, Search, MapPin, Clock, IndianRupee, XCircle, FileText, Navigation } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CustomerBookingsHistory() {
   const [bookings, setBookings] = useState<CustomerBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'BOOKED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | 'BOOKED' | 'COMPLETED' | 'CANCELLED'>('ALL');
+  const [mounted, setMounted] = useState(false);
 
   const fetchBookings = async () => {
     setLoading(true);
+    setMounted(true);
     const res = await getCustomerBookings();
     if (res.success && res.data) {
       setBookings(res.data);
@@ -36,12 +38,15 @@ export default function CustomerBookingsHistory() {
     }
   };
 
-  const filteredBookings = filter === 'ALL' ? bookings : bookings.filter(b => b.status === filter);
+  const filteredBookings = bookings.filter(b => {
+    if (b.status === 'ACTIVE') return false; // Always exclude active from history
+    if (filter === 'ALL') return true;
+    return b.status === filter;
+  });
 
   const getStatusColor = (status: string) => {
     switch(status) {
       case 'BOOKED': return 'bg-blue-100 text-blue-700 border-blue-200';
-      case 'ACTIVE': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
       case 'COMPLETED': return 'bg-slate-100 text-slate-700 border-slate-200';
       case 'CANCELLED': return 'bg-red-100 text-red-700 border-red-200';
       default: return 'bg-slate-100 text-slate-700 border-slate-200';
@@ -61,7 +66,7 @@ export default function CustomerBookingsHistory() {
 
         {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
-          {['ALL', 'BOOKED', 'ACTIVE', 'COMPLETED', 'CANCELLED'].map((f) => (
+          {['ALL', 'BOOKED', 'COMPLETED', 'CANCELLED'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f as any)}
@@ -145,7 +150,7 @@ export default function CustomerBookingsHistory() {
                   </div>
                   <div className="col-span-2">
                     <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Entry Time</p>
-                    <p className="font-bold text-slate-800">{new Date(booking.entryTime).toLocaleString()}</p>
+                    <p className="font-bold text-slate-800">{mounted ? new Date(booking.entryTime).toLocaleString() : '...'}</p>
                   </div>
                 </div>
 
@@ -159,14 +164,25 @@ export default function CustomerBookingsHistory() {
                     <p className="text-[10px] font-bold text-emerald-600 uppercase mt-1">₹{booking.advancePayment || Math.round(booking.totalCharge * 0.5)} Advance Paid</p>
                   </div>
                   
-                  {booking.status === 'BOOKED' && (
-                     <button
-                       onClick={() => handleCancel(booking.id)}
-                       className="mt-4 px-4 py-2 bg-red-50 text-red-600 font-bold text-sm rounded-lg hover:bg-red-100 transition-colors flex items-center gap-1.5"
-                     >
-                       <XCircle className="w-4 h-4" /> Cancel
-                     </button>
-                  )}
+                  <div className="flex gap-2 mt-4">
+                    {booking.latitude && booking.longitude && (
+                      <a
+                        href={`google.navigation:q=${booking.latitude},${booking.longitude}`}
+                        className="px-4 py-2 bg-emerald-50 text-emerald-600 font-bold text-sm rounded-lg hover:bg-emerald-100 transition-colors flex items-center gap-1.5 border border-emerald-100"
+                      >
+                        <Navigation size={14} className="rotate-45" /> Directions
+                      </a>
+                    )}
+                    
+                    {booking.status === 'BOOKED' && (
+                       <button
+                         onClick={() => handleCancel(booking.id)}
+                         className="px-4 py-2 bg-red-50 text-red-600 font-bold text-sm rounded-lg hover:bg-red-100 transition-colors flex items-center gap-1.5"
+                       >
+                         <XCircle className="w-4 h-4" /> Cancel
+                       </button>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ))}

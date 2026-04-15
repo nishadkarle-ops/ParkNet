@@ -5,6 +5,7 @@ import db from '@/lib/db';
 import { ActionResponse } from '@/lib/types';
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
+import { isValidPlate } from '@/lib/plate-utils';
 
 // -- Part 6: Reservation System --
 
@@ -14,6 +15,11 @@ export async function initiateReservation(
   startTime: string // ISO String
 ): Promise<ActionResponse<any>> {
   try {
+    // 0. Validate plate format
+    if (!isValidPlate(plateNumber)) {
+        return { success: false, error: 'Invalid license plate format. Expected: AA-00-AA-0000' };
+    }
+
     const start = new Date(startTime);
     const now = new Date();
     

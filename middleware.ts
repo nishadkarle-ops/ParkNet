@@ -14,7 +14,10 @@ export function middleware(request: NextRequest) {
   }
 
   // Protect Customer Routes
-  if (path.startsWith('/customer') && !path.startsWith('/customer/login') && !path.startsWith('/customer/register')) {
+  if (path.startsWith('/customer') && 
+      !path.startsWith('/customer/login') && 
+      !path.startsWith('/customer/register') && 
+      !path.startsWith('/customer/forgot-password')) {
     if (!customerId) {
         return NextResponse.redirect(new URL('/customer/login', request.url));
     }
