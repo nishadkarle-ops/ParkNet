@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../client_gen"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Owner {
+  id          String       @id @default(uuid())
+  name        String
+  email       String       @unique
+  parkingLots ParkingLot[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ParkingLot {
+  id            String           @id @default(uuid())
+  ownerId       String
+  owner         Owner            @relation(fields: [ownerId], references: [id])
+  name          String
+  location      String
+  totalSlots    Int
+  occupiedSlots Int              @default(0)
+  hourlyRate    Float
+  bufferMinutes Int              @default(5)
+  gracePeriod   Int              @default(0)
+  lastHeartbeat DateTime?
+  sessions      ParkingSession[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model ParkingSession {
+  id           String     @id @default(uuid())
+  parkingLotId String
+  parkingLot   ParkingLot @relation(fields: [parkingLotId], references: [id])
+  plateNumber  String
+  entryTime    DateTime   @default(now())
+  exitTime     DateTime?
+
+  rateAtEntry  Float
+  note         String?
+
+  totalCharge  Float?
+  status       String        @default("ACTIVE")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([plateNumber])
+  @@index([parkingLotId, status])
+}

@@ -1,0 +1,69 @@
+# ─── Dependencies ───
+/node_modules
+/.pnp
+.pnp.js
+
+# ─── Next.js ───
+/.next/
+/out/
+/build
+
+# ─── Environment Variables (SECRETS — NEVER COMMIT) ───
+.env
+.env.*
+!.env.example
+
+# ─── Database files ───
+*.db
+*.db-shm
+*.db-wal
+
+# ─── IDE ───
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ─── OS files ───
+.DS_Store
+Thumbs.db
+
+# ─── Debug logs ───
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── TypeScript build ───
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Test/temp files ───
+/coverage
+test-output.txt
+lint_output.txt
+
+# ─── Prisma generated ───
+/app/generated/prisma
+/lib/generated/prisma
+
+# ─── Python (if any) ───
+__pycache__/
+*.py[cod]
+venv/
+env/
+
+# ─── Vercel ───
+.vercel
+
+# ─── Android build artifacts ───
+/android/.gradle/
+/android/app/build/
+/android/build/
+/android/capacitor-cordova-android-plugins/build/
+/android/.idea/
+/android/local.properties
+
+# ─── Keys ───
+*.pem
+*.keystore
+*.jks
